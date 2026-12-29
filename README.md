@@ -13,6 +13,8 @@ A fast, local-first **MCP (Model Context Protocol) server** and **CLI** for Andr
 - **Jetpack Compose & Android 16 ready** — preserves `clickable`, `checkable`, `checked`, `focusable`, `selected`, `effective_enabled`, and `inferred_label` for empty `EditText` fields, with `--plain` compact trees and `--pretty` JSON.
 - **Explicit action outcomes** — separates input dispatch from verification (`dispatched`, `verified`, `verification_timeout`, `screen_changed`, `failed`) with per-step latency metrics.
 - **Network observability** — capture, query, wait for, and assert HTTP transactions alongside UI actions.
+- **Monitoring Mode (v0.2.0)** — passive read-only sessions (`light` / `standard` / `deep`) capturing network, crashes/ANRs, screens, delta `gfxinfo` frame jank, PID-aware PSS memory, background state, device health, and privacy-safe notifications — with non-causal incident correlation, baseline regression diffing, and journey assertions.
+- **Android Security & Lifecycle (v0.2.0)** — passive `dumpsys package` security warnings, opt-in `log_secret_exposure` scanning (pattern names only), screenshot crop/diff, and guarded app lifecycle controls (`clear --confirm`).
 
 ---
 
@@ -91,13 +93,24 @@ mobilecraft capabilities --plain
 mobilecraft android hierarchy --serial <SERIAL> --plain
 mobilecraft android hierarchy --serial <SERIAL> --pretty
 
-# 5. Run Android UI actions from the CLI
+# 5. Run Android inspection, security, screenshots & UI actions
+mobilecraft android foreground --serial <SERIAL> --plain
+mobilecraft android app-info --serial <SERIAL> --package com.example.app --plain
+mobilecraft android security --serial <SERIAL> --package com.example.app --plain
+mobilecraft android startup --serial <SERIAL> --component com.example.app/.MainActivity --plain
+mobilecraft android app <launch|stop|restart|deeplink|grant|revoke|clear> --serial <SERIAL> --package com.example.app [--confirm]
+mobilecraft android screenshot --serial <SERIAL> --output screen.png
+mobilecraft android screenshot-crop --input screen.png --output crop.png --bounds 0,0,540,600
+mobilecraft android screenshot-diff --before a.png --after b.png --tolerance 8 --json
 mobilecraft android tap --serial <SERIAL> --x 540 --y 1200 --plain
 mobilecraft android type --serial <SERIAL> --text "hello" --plain
 mobilecraft android swipe --serial <SERIAL> --x1 540 --y1 1600 --x2 540 --y2 600 --plain
 mobilecraft android back --serial <SERIAL> --plain
-mobilecraft android launch --serial <SERIAL> --app com.example.app --plain
-mobilecraft android screenshot --serial <SERIAL> --output screen.png
+
+# 6. Monitor an app flow, diff builds & assert journeys (v0.2.0)
+mobilecraft monitor record --serial <SERIAL> --package com.example.app --goal "Checkout" --profile deep --format both
+mobilecraft monitor diff --baseline base/bundle.json --candidate cand/bundle.json --max-jank-delta 5 --max-latency-ratio 2.0
+mobilecraft monitor journey --bundle bundle.json --assert-no-crash --assert-no-anr --max-api-failures 0 --json
 ```
 
 ---
@@ -172,15 +185,22 @@ MobileCraft runs as a **stdio MCP server**:
 
 ---
 
-## MCP Tools Overview
+## MCP Tools & Prompts Overview (v0.2.0 — 38 tools, 4 prompts)
 
 | Category | Tools |
 | --- | --- |
 | **Discovery & Diagnostics** | `device_list`, `doctor`, `capabilities` |
+| **Monitoring Mode** | `monitor_start` (`profile`, `enable_secret_scan`, `flutter_vm_endpoint`), `monitor_mark`, `monitor_status`, `monitor_snapshot`, `monitor_stop` (`summary_only`), `monitor_diff`, `monitor_journey`, `monitor_compile_journey` |
+| **Android Inspection & Security** | `android_ui_hierarchy`, `android_screenshot`, `android_foreground_app`, `android_app_info`, `android_security_scan`, `android_crashes`, `android_app_lifecycle` *(requires `--enable-ui-actions`; `clear` requires `confirm: true`)* |
+| **iOS Diagnostics** | `ios_crashes` *(macOS simulator `.ips` reports)* |
 | **UI Inspection & Sessions** | `ui_inspect`, `ui_find`, `ui_changes`, `ui_wait`, `ui_screenshot`, `ui_session_open`, `ui_session_status`, `ui_session_close` |
 | **UI Actions** *(requires `--enable-ui-actions`)* | `ui_act`, `ui_scroll_to`, `ui_execute`, `app_navigate` |
 | **Network Observability** | `network_start`, `network_query`, `network_details`, `network_wait`, `network_assert`, `network_stop` |
 | **App Intelligence & Frameworks** | `app_context`, `app_memory`, `framework_capabilities`, `framework_inspect`, `framework_test`, `framework_dev` |
+
+**Workflow prompts:** `monitoring`, `investigate_crash`, `investigate_api`, `regression_check`.
+
+> **Honest scope:** Live iOS `os_log` streaming and RN/Expo/WebView CDP WebSocket transports are not yet wired (parsers only). Flutter VM Service attachment applies to loopback debug builds only. Notification monitoring records aggregate counts and channel metadata only (never titles, bodies, or ticker text).
 
 ---
 
