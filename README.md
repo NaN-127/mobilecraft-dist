@@ -10,12 +10,13 @@ MobileCraft is a blazing-fast, local-first **MCP server** and **CLI** for mobile
 
 ## Why MobileCraft?
 
-- **Fast & Token-Efficient** — Native on-device semantic UI inspection (~130 ms) with compact action acks and batched `ui_execute` steps so your AI agent spends fewer tokens and finishes flows in seconds instead of minutes.
+- **Fast & Token-Efficient** — Native on-device semantic UI inspection (~130 ms), universal action-aware refresh, automatic `screen_context` on screen transitions, and batched `ui_execute` / `app_feature` flows so your AI agent spends fewer tokens and finishes in seconds.
+- **Muscle-Memory Replay (`app_feature` & `mobilecraft ui`)** — Automatically learns screen action catalogs, 2-layer action points (semantic selector + screen-gated normalized `(rx, ry)` fallback), and named multi-step flows inside a bounded fire-and-forget temp cache (24h TTL, 4 MiB cap, zero PII/auto secret redaction) with `if_visible:` branching, `--var` parameterization, `--auto-nav`, and divergence handoff.
 - **Zero-Setup Single Binary** — One native Go binary. No Python virtualenvs, no Node/Appium server stacks, no cloud accounts required.
 - **Session Recorder & Video Replay** — Opt-in `MOBILECRAFT_RECORD=full` captures `video.mp4`, every action, UI snapshots, automatic secret masking, and a shareable single-file `replay.html`.
 - **Automated QR & Barcode Testing** — Decode/generate QR & Code128 codes, inject scans onto devices (`broadcast`, `gallery`, `deeplink`), and run multi-scenario suites without pointing a physical camera.
-- **Real Observability Built In** — Passive monitoring mode, API latency percentiles, crash/ANR capture, and PID-isolated network inspection alongside UI actions.
-- **Flutter, Compose & Native Ready** — Preserves Jetpack Compose semantics, Flutter `EditText` hints/input, and explicit action outcomes (`dispatched`, `verified`, `screen_changed`, `failed`).
+- **Real Observability Built In** — Passive monitoring mode, unified redacted Android/iOS logs (`android_logs`, `ios_logs`), API latency percentiles, crash/ANR capture, and PID-isolated network inspection alongside UI actions.
+- **Flutter, Compose & Native Ready** — Preserves Jetpack Compose semantics, actionable-candidate disambiguation, Flutter `EditText` hints/input, and explicit action outcomes (`dispatched`, `verified`, `screen_changed`, `failed`).
 
 ---
 
@@ -198,6 +199,14 @@ mobilecraft devices --plain
 mobilecraft android hierarchy --serial <SERIAL> --plain
 mobilecraft android screenshot --serial <SERIAL> --output screen.png
 
+# Interactive stateful UI automation & muscle-memory replay
+mobilecraft ui open --device <SERIAL> --app <PACKAGE>
+mobilecraft ui inspect
+mobilecraft ui fire --step "Field=Value" --step "if_visible:tap:Skip" --step "tap:Submit" --save my_flow --expect "Success"
+mobilecraft ui run --feature my_flow --var "Field=Other value" --auto-nav
+mobilecraft ui map
+mobilecraft ui close
+
 # View & replay recorded AI testing sessions
 mobilecraft session list
 mobilecraft session replay <SESSION_ID>
@@ -216,10 +225,10 @@ mobilecraft scan inject --device <SERIAL> --strategy broadcast --image /tmp/code
 | --- | --- |
 | **Discovery & Health** | `device_list`, `doctor`, `capabilities` |
 | **UI Inspection & Sessions** | `ui_inspect`, `ui_find`, `ui_changes`, `ui_wait`, `ui_screenshot`, `ui_session_open`, `ui_session_status`, `ui_session_close` |
-| **UI Automation** *(`--enable-ui-actions`)* | `ui_act`, `ui_scroll_to`, `ui_execute`, `app_navigate` |
+| **UI Automation** *(`--enable-ui-actions`)* | `ui_act`, `ui_scroll_to`, `ui_execute`, `app_navigate`, `app_feature` |
 | **QR & Barcode Testing** | `scan_decode`, `scan_generate`, `scan_inject`, `scan_run_suite` |
 | **Network & Monitoring** | `network_start`, `network_query`, `network_details`, `network_wait`, `network_assert`, `network_stop`, `monitor_start`, `monitor_stop`, `monitor_compile_journey` |
-| **Diagnostics & Frameworks** | `android_crashes`, `ios_crashes`, `app_context`, `app_memory`, `framework_capabilities`, `framework_inspect`, `framework_test` |
+| **Diagnostics & Frameworks** | `android_crashes`, `android_logs`, `ios_crashes`, `ios_logs`, `app_context`, `app_memory`, `framework_capabilities`, `framework_inspect`, `framework_test` |
 
 ---
 
